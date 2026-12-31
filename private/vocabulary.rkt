@@ -3,7 +3,7 @@
 (provide (except-out (all-defined-out) reason-actions list-with))
 
 ;; the version of this SDK, sent in the User-Agent header
-(define sdk-version "1.0.1")
+(define sdk-version "1.0.2")
 (define default-base-url "https://api.email-validation.org")
 ;; EU data residency: the same API, validated and stored in the EU
 (define eu-base-url "https://api-eu.email-validation.org")

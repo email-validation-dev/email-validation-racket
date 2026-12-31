@@ -18,7 +18,7 @@ raco pkg install email-validation-sdk
 Or this version alone, from its tag:
 
 ```sh
-raco pkg install --name email-validation-sdk "https://github.com/email-validation-dev/email-validation-racket.git#v1.0.1"
+raco pkg install --name email-validation-sdk "https://github.com/email-validation-dev/email-validation-racket.git#v1.0.2"
 ```
 
 The library is then `email-validation`. Its names are short, so give them a prefix. The examples below use `ev:`

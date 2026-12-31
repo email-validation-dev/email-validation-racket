@@ -5,6 +5,12 @@ Changelog](https://keepachangelog.com/en/1.1.0/) and the SDK uses [Semantic Vers
 vocabulary value, option or operation is a minor release; a removed or renamed public symbol is a major one. Racket
 writes versions without a last `.0`, so `info.rkt` says 1.0 for 1.0.0.
 
+## [1.0.2] - 2026-12-31
+
+### Security
+
+- Security fixes. Please update to 1.0.2.
+
 ## [1.0.1] - 2026-12-30
 
 ### Fixed

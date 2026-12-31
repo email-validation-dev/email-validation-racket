@@ -146,22 +146,25 @@
         [(parse-http-date text) => (lambda (at) (max 0 (inexact->exact (ceiling (- at now)))))]
         [else #f]))
 
-;;; a server's words that quote the key
+;;; a server's words that quote the request
 
-;; Whether a text holds 12 characters of the key in a row, or a shorter key as a whole: a proxy in front of the API can
-;; repeat the request, and with it the key. Anything but a text counts as one that does.
-(define (quotes-key? c text)
+;; Whether a text holds 12 characters of the key in a row, a shorter key as a whole, or an address (an @, or the %40 a
+;; URL has for it): a proxy in front of the API can repeat the request, and an error's text ends in logs. Anything but a
+;; text counts as one that does.
+(define (quotes-request? c text)
   (define key (client-key c))
   (define run (min 12 (string-length key)))
   (or (not (string? text))
+      (string-contains? text "@")
+      (string-contains? text "%40")
       (for/or ([start (in-range (add1 (- (string-length key) run)))])
         (string-contains? text (substring key start (+ start run))))))
 
-;; The answer without the headers that quote the key: a request id and more of them go into errors.
+;; The answer without the headers that quote the key or an address: a request id and more of them go into errors.
 (define (without-key c answer)
   (response (response-status answer)
             (for/list ([entry (in-list (response-headers answer))]
-                       #:when (and (string? (car entry)) (not (quotes-key? c (cdr entry)))))
+                       #:when (and (string? (car entry)) (not (quotes-request? c (cdr entry)))))
               entry)
             (response-body answer)))
 
@@ -270,8 +273,8 @@
 
 (define (request-id-of x) (header (response-headers (exchange-response x)) "X-Request-Id"))
 
-;; The error of an answer outside 2xx. A message or a request id that quotes the key is left out: the code stands in for
-;; the one, the X-Request-Id header for the other.
+;; The error of an answer outside 2xx. A message or a request id that quotes the key or an address is left out: the code
+;; stands in for the one, the X-Request-Id header for the other.
 (define (answer-error c x body)
   (define answer (exchange-response x))
   (define status (response-status answer))
@@ -283,9 +286,9 @@
   (define id (field envelope 'request_id))
   (new-api-error (kind-of-status status) status (if known? code "unexpected_response")
                  (cond [(not known?) (format "Unexpected HTTP ~a from the API." status)]
-                       [(not (quotes-key? c message)) message]
+                       [(not (quotes-request? c message)) message]
                        [else code])
-                 #:request-id (if (quotes-key? c id) (request-id-of x) id)
+                 #:request-id (if (quotes-request? c id) (request-id-of x) id)
                  #:retry-after (parse-retry-after (header headers "Retry-After") ((current-clock)))
                  #:content-range (header headers "Content-Range")))
 
