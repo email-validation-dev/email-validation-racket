@@ -77,8 +77,9 @@
 ;; Both give the port to write to and the identity of its file.
 (define (open-new-part part)
   (when (or (link-exists? part) (file-exists? part)) (delete-file part))
-  ;; 'error: made by this call alone, never opened through a link
-  (define out (open-output-file part #:exists 'error #:permissions #o600))
+  ;; 'error: made by this call alone, never opened through a link. Windows knows only the bit #o2 of the permissions: a file
+  ;; made without it is read-only there, and nothing can be moved onto it later
+  (define out (open-output-file part #:exists 'error #:permissions (if windows? #o666 #o600)))
   (values out (identity (port-file-stat out))))
 
 (define (open-kept-part part before)
@@ -110,10 +111,19 @@
   (with-handlers ([exn:fail:filesystem? void]) (delete-file part)))
 
 ;; Moves the part file onto the path in one step, with the permissions of a file already there, else for this user alone;
-;; the file's size. On Windows the file gets the folder's permissions.
+;; the file's size. On Windows the file gets the folder's permissions, and a read-only file is replaced too: 1.0.1 and 1.0.2
+;; left every download read-only. It stays read-only when the move fails.
 (define (move-part part target)
   (define there (stat target #t))
   (unless windows?
     (file-or-directory-permissions part (if there (bitwise-and (hash-ref there 'mode) #o777) #o600)))
-  (rename-file-or-directory part target #t)
+  (define read-only?
+    (and windows? there (regular? there) (zero? (bitwise-and (hash-ref there 'mode) #o200))))
+  ;; the two numbers that Racket takes for a file on Windows: one that may be written, and a read-only one
+  (when read-only? (file-or-directory-permissions target #o777))
+  (with-handlers ([(lambda (e) read-only?)
+                   (lambda (e)
+                     (with-handlers ([exn:fail:filesystem? void]) (file-or-directory-permissions target #o555))
+                     (raise e))])
+    (rename-file-or-directory part target #t))
   (file-size target))

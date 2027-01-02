@@ -18,7 +18,7 @@ raco pkg install email-validation-sdk
 Or this version alone, from its tag:
 
 ```sh
-raco pkg install --name email-validation-sdk "https://github.com/email-validation-dev/email-validation-racket.git#v1.0.2"
+raco pkg install --name email-validation-sdk "https://github.com/email-validation-dev/email-validation-racket.git#v1.0.4"
 ```
 
 The library is then `email-validation`. Its names are short, so give them a prefix. The examples below use `ev:`
@@ -104,7 +104,7 @@ true in an `if`: compare with `eq?`. `jsexpr->bytes` of the `json` library write
 ```racket
 (printf "~a credits\n" (hash-ref (ev:credits client) 'balance))
 
-(for ([day (hash-ref (ev:usage client #:from "2026-10-01" #:to "2026-10-31") 'items)])
+(for ([day (hash-ref (ev:usage client) 'items)])
   (printf "~a ~a\n" (hash-ref day 'date) (hash-ref day 'credits_used)))
 
 (for ([key (hash-ref (ev:usage client #:group-by "key") 'items)])
@@ -112,6 +112,8 @@ true in an `if`: compare with `eq?`. `jsexpr->bytes` of the `json` library write
 
 (printf "~a\n" (hash-ref (ev:status client) 'status)) ; operational, degraded or outage
 ```
+
+`ev:usage` covers the last 90 days unless you pass `#:from` and `#:to` (`"YYYY-MM-DD"`, UTC).
 
 ## Bulk jobs
 
@@ -186,20 +188,21 @@ start while it is still `analyzing` answers `409`), then `ev:bulk-wait`, and che
 `ev:bulk-wait` also returns a job that waits in `ready` with an `error_code` (its start was refused).
 
 `ev:bulk-download` writes into `<path>.<job id>.<options>.part` beside your file and moves it onto the path once it is
-complete, replacing what was there. A symbolic link's target is replaced, and the file keeps its permission bits; a new
-file is readable only by you. A download that fails leaves the path as it was, and the next call goes on where it
-stopped, when the API serves this file in parts: all rows, or `valid`, `invalid` or `unknown` alone with
-`#:escape-formulas? #f`, each with the original columns. `#:resume? #f` starts over: do that when a call says that the
-partial download does not match the result file. A directory or another non-file at either name raises
+complete, replacing what was there. A symbolic link's target is replaced, and the file keeps its permission bits; on
+macOS and Linux, a new file is readable only by you. A download that fails leaves the path as it was, and the next call
+goes on where it stopped, when the API serves this file in parts: all rows, or `valid`, `invalid` or `unknown` alone
+with `#:escape-formulas? #f`, each with the original columns. `#:resume? #f` starts over: do that when a call says that
+the partial download does not match the result file. A directory or another non-file at either name raises
 `exn:fail:filesystem` before any request. Run one download for each path at a time; leftover `.part` files hold result
 rows and can be deleted.
 
-On Windows, use version 1.0.1 or later: with 1.0.0 every `ev:bulk-download` failed there. A download always starts over
-on Windows, and `#:resume?` changes nothing: each call writes a new file of its own beside the path
-(`<path>.<job id>.<options>.<random>.part`) and deletes it when the call fails. A program that is killed leaves that file:
-delete it. A symbolic link at the path raises `exn:fail:filesystem` before any request, and the file gets the folder's
-permissions, also while it is being written and when it replaces one. Close a file that is open in another program
-first: Windows does not let it be replaced.
+On Windows, use version 1.0.3 or later: with 1.0.0 every `ev:bulk-download` failed there, and 1.0.1 and 1.0.2 left the
+file read-only, so a second download to the same path failed. A download always starts over on Windows, and `#:resume?`
+changes nothing: each call writes a new file of its own beside the path (`<path>.<job id>.<options>.<random>.part`) and
+deletes it when the call fails. A program that is killed leaves that file: delete it. A symbolic link at the path raises
+`exn:fail:filesystem` before any request, and the file gets the folder's permissions, also while it is being written and
+when it replaces one. A read-only file is replaced too, and the new one is not read-only. Close a file that is open in
+another program first: Windows does not let it be replaced.
 
 Only an answer that says it is CSV is taken as a file, so the sign-in page of a hotel network never replaces your
 results. A `#:range` that the API answers with the whole file (`200`) is refused with an `invalid-request-error`.

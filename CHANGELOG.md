@@ -5,6 +5,22 @@ Changelog](https://keepachangelog.com/en/1.1.0/) and the SDK uses [Semantic Vers
 vocabulary value, option or operation is a minor release; a removed or renamed public symbol is a major one. Racket
 writes versions without a last `.0`, so `info.rkt` says 1.0 for 1.0.0.
 
+## [1.0.4] - 2027-01-02
+
+### Changed
+
+- README: the usage example asked for days in October 2026, which the API refuses once they are more than 90 days ago. It
+  takes the last 90 days now. And it says that only on macOS and Linux a new downloaded file is readable only by you. Only
+  the version number changes in the code. Please update to 1.0.4.
+
+## [1.0.3] - 2027-01-01
+
+### Fixed
+
+- On Windows, `bulk-download` with 1.0.1 and 1.0.2 marked each file it wrote as read-only, so a second download to the same
+  path failed with "Access is denied". A new file is no longer read-only, and a read-only file at the path is replaced. When
+  the download fails, that file stays as it was. Nothing changes on macOS and Linux. Please update to 1.0.3.
+
 ## [1.0.2] - 2026-12-31
 
 ### Security
